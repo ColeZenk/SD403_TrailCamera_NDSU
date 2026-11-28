@@ -1,4 +1,4 @@
-/**
+﻿/**
  * cam_spi.c — Camera SPI slave interface
  *
  * Receives chunked image data from ESP32-CAM over SPI DMA.
@@ -9,11 +9,13 @@
 #include "driver/gpio.h"
 #include "driver/spi_slave.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "utils.h"
 #include <inttypes.h>
 #include <string.h>
 
 static const char *TAG = "CAM_SPI";
+static uint32_t s_hdr, s_pass, s_fail, s_qfull, s_alloc, s_to;
 
 /*******************************************************************************
  * State
@@ -56,6 +58,7 @@ static bool rx_process_header(const uint8_t *data, size_t len)
 
         ctx.buffer = dma_malloc(ctx.header.size);
         if (!ctx.buffer) {
+                s_alloc++;
                 ESP_LOGE(TAG, "alloc failed: %" PRIu32 " bytes",
                          ctx.header.size);
                 return false;
@@ -72,6 +75,7 @@ static bool rx_process_header(const uint8_t *data, size_t len)
                 ctx.bytes_received = n;
         }
 
+        s_hdr++;
         ESP_LOGI(TAG, "header: %" PRIu32 " bytes incoming", ctx.header.size);
         return true;
 }
@@ -93,6 +97,7 @@ static void rx_finalize(void)
 
         if (!checksum_verify_xor_fast(ctx.buffer, ctx.header.size,
                                       ctx.header.checksum)) {
+                s_fail++;
                 ESP_LOGE(TAG, "checksum failed — dropping");
                 rx_reset();
                 return;
@@ -105,8 +110,9 @@ static void rx_finalize(void)
         };
 
         if (xQueueSend(ctx.queue, &img, 0) == pdTRUE) {
-                ctx.buffer = NULL; /* queue owns it now */
+                ctx.buffer = NULL; /* queue owns it now */ s_pass++;
         } else {
+                s_qfull++;
                 ESP_LOGW(TAG, "queue full — dropping");
                 safe_free((void **)&ctx.buffer);
         }
@@ -208,15 +214,28 @@ QueueHandle_t cam_spi_get_queue(void) { return ctx.queue; }
 void cam_spi_receive_task(void *pvParameters)
 {
         ESP_LOGI(TAG, "receive task started");
+        esp_log_level_set("CAM_SPI", ESP_LOG_NONE);
+        esp_log_level_set("UTILS", ESP_LOG_NONE);
 
         for (;;) {
                 size_t chunk_len = 0;
+                static int64_t last_us;
+                int64_t now_us = esp_timer_get_time();
+                if (now_us - last_us > 2000000) {
+                        last_us = now_us;
+                        ESP_LOGW("CAMSTAT",
+                                 "hdr=%" PRIu32 " ok=%" PRIu32 " bad=%" PRIu32
+                                 " qfull=%" PRIu32 " alloc=%" PRIu32
+                                 " to=%" PRIu32,
+                                 s_hdr, s_pass, s_fail, s_qfull, s_alloc, s_to);
+                }
                 esp_err_t ret =
                     spi_receive_chunk(&chunk_len, CAM_TRANSFER_TIMEOUT_TICKS);
 
                 if (ret == ESP_ERR_TIMEOUT) {
                         if (ctx.state != RX_IDLE) {
-                                ESP_LOGW(TAG, "timeout — resetting");
+                                s_to++;
+                        ESP_LOGW(TAG, "timeout — resetting");
                                 rx_reset();
                         }
                         continue;

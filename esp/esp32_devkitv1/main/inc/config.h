@@ -1,4 +1,4 @@
-#ifndef CONFIG_H
+﻿#ifndef CONFIG_H
 #define CONFIG_H
 
 #include "esp_err.h"
@@ -19,14 +19,14 @@
 /* #define TEST_MODE_CAMERA_INJECT */
 /* #define TEST_MODE_FPGA_GPIO */
 // #define TEST_MODE_LORA_BENCH
-#define DEBUG_PIR_ALWAYS_ON
+// #define DEBUG_PIR_ALWAYS_ON
 
 // Verify only one test mode is active
 #if defined(TEST_MODE_FPGA_PATTERNS) && defined(TEST_MODE_LORA_LOOPBACK)
     #error "Multiple test modes enabled - choose only one"
 #endif
 #if defined(TEST_MODE_LORA_BENCH) && (defined(TEST_MODE_FPGA_PATTERNS) || defined(TEST_MODE_LORA_LOOPBACK))
-    #error "LORA_BENCH is standalone — disable other test modes"
+    #error "LORA_BENCH is standalone â€” disable other test modes"
 #endif
 
 // Performance optimization level
@@ -96,7 +96,7 @@
 #define FPGA_SPI_CLOCK_HZ           (FPGA_SPI_CLOCK_MHZ * 1000000)
 #define FPGA_SPI_MODE               0
 #define FPGA_SPI_QUEUE_SIZE         3
-#define FPGA_MAX_TRANSFER_SIZE      76800  /* full BRAM — single CS transaction, no mid-frame resets */
+#define FPGA_MAX_TRANSFER_SIZE      76800  /* full BRAM â€” single CS transaction, no mid-frame resets */
 
 /*******************************************************************************
  * FPGA I2C GPIO Expander Configuration (PCA9534-compatible at 0x27)
@@ -105,7 +105,7 @@
 #define FPGA_I2C_PORT               I2C_NUM_0
 #define FPGA_I2C_SDA_PIN            GPIO_NUM_21
 #define FPGA_I2C_SCL_PIN            GPIO_NUM_22
-#define FPGA_I2C_CLK_HZ             100000      /* 100 kHz — safe for LVCMOS18 */
+#define FPGA_I2C_CLK_HZ             100000      /* 100 kHz â€” safe for LVCMOS18 */
 #define FPGA_I2C_ADDR               0x27
 #define FPGA_I2C_TIMEOUT_MS         100
 

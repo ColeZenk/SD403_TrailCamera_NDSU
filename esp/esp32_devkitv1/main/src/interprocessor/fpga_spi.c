@@ -1,4 +1,4 @@
-/**
+﻿/**
  * fpga_spi.c — FPGA SPI master interface (Tang Nano 9K)
  *
  * Async queue/get pattern: feeds DMA pipeline continuously,
@@ -188,6 +188,10 @@ esp_err_t fpga_spi_receive(uint8_t *data, size_t size)
   	if (ret == ESP_OK)
         	ret = spi_device_get_trans_result(ctx.device,
 		                                  &result,portMAX_DELAY);
+        t->rx_buffer = NULL; /* no stale RX pointer left in the shared pool */
+        t->rxlength = 0;
+        t->rx_buffer = NULL; /* no stale RX pointer left in the shared pool */
+        t->rxlength = 0;
 
         xSemaphoreGive(ctx.mutex);
         return ret;

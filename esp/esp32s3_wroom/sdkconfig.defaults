@@ -1,8 +1,8 @@
-# WebSocket support in esp_http_server
+﻿# WebSocket support in esp_http_server
 CONFIG_HTTPD_WS_SUPPORT=y
 
 # 16MB flash, custom partition table
-CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 
@@ -11,7 +11,7 @@ CONFIG_SPIFFS_OBJ_NAME_LEN=64
 
 # PSRAM (ESP32-S3 has 8MB octal PSRAM on WROOM module)
 CONFIG_SPIRAM=y
-CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_MODE_QUAD=y
 CONFIG_SPIRAM_SPEED_80M=y
 
 # Unicore mode: was required for bench (lora_task only, no WiFi).
@@ -26,17 +26,17 @@ CONFIG_SPIRAM_SPEED_80M=y
 CONFIG_LOG_TIMESTAMP_SOURCE_RTOS=y
 
 # ESP32-S3 + PSRAM: WAITI in esp_vApplicationIdleHook deadlocks MSPI.
-# There is NO Kconfig option to suppress it — esp_cpu_wait_for_intr() is
+# There is NO Kconfig option to suppress it â€” esp_cpu_wait_for_intr() is
 # called unconditionally when CONFIG_PM_ENABLE=n.  The workaround is
 # registering a custom idle hook that returns false (see lora_start in lora.c),
 # which keeps can_go_idle=false so WAITI is never reached.
 
 # Place UART ISR in IRAM so it can execute even when flash cache is busy
 # (MSPI/PSRAM contention on ESP32-S3). Without this, UART RX ISR is blocked
-# during cache miss → ring buffer fills → uart_read_bytes returns instantly
-# on every call → tick ISR starved > 300ms → IWDT reset.
+# during cache miss â†’ ring buffer fills â†’ uart_read_bytes returns instantly
+# on every call â†’ tick ISR starved > 300ms â†’ IWDT reset.
 CONFIG_UART_ISR_IN_IRAM=y
 
-# Don't let TWDT monitor IDLE — our no_waiti_idle_hook keeps IDLE spinning (busy-wait
+# Don't let TWDT monitor IDLE â€” our no_waiti_idle_hook keeps IDLE spinning (busy-wait
 # instead of WAITI), so IDLE legitimately doesn't call idle_hook_cb in a timely way.
 CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n

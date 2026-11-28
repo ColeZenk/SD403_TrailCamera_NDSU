@@ -1,4 +1,4 @@
-/**
+﻿/**
  * image_processor.c -- Motion event pipeline
  *
  * Flow per event:
@@ -59,6 +59,32 @@ static size_t compressed_len(const uint8_t *buf, size_t buf_size)
 static uint32_t now_s(void)
 {
         return (uint32_t)(esp_timer_get_time() / 1000000ULL);
+}
+
+/* LoRa takes at most 240 B per packet, but an FPGA result is ~520 B, so send
+ * it in pieces. The S3 sees one "rx N bytes" line per piece. */
+#define LORA_CHUNK 200
+
+static esp_err_t lora_send_chunked(const uint8_t *buf, size_t len)
+{
+        static uint32_t seq;
+        esp_err_t ret = ESP_OK;
+        size_t off = 0;
+
+        if (len > FPGA_RX_BUF_SIZE) len = FPGA_RX_BUF_SIZE;
+
+        if ((seq++ % 20) == 0)
+                ESP_LOGI(TAG, "FPGA result %zu B: %02X %02X %02X %02X %02X %02X %02X %02X",
+                         len, buf[0], buf[1], buf[2], buf[3], buf[4], buf[5],
+                         buf[6], buf[7]);
+
+        while (off < len) {
+                size_t n = (len - off) > LORA_CHUNK ? LORA_CHUNK : (len - off);
+                ret = lora_send_packet(buf + off, n);
+                if (ret != ESP_OK) break;
+                off += n;
+        }
+        return ret;
 }
 
 esp_err_t image_processor_init(void)
@@ -159,7 +185,7 @@ void image_processor_task(void *pvParameters)
                             compressed_len(rx_buf, FPGA_RX_BUF_SIZE);
                         if (pkt_len == 0) continue;
 
-                        ret = lora_send_packet(rx_buf, pkt_len);
+                        ret = lora_send_chunked(rx_buf, pkt_len);
                         if (ret != ESP_OK)
                                 ESP_LOGW(TAG, "LoRa send failed (%zu B): %s",
                                          pkt_len, esp_err_to_name(ret));

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file sensors_temp_humidity.c
  * @brief Sensor subsystem — AHT20 + PIR + stepper motor
  */
@@ -43,7 +43,7 @@ static const char *TAG = "sensors";
 #define STEPS_90              1024
 #define HOLD_MS               3000
 #define PIR_SETTLE_TIMEOUT_MS 30000
-#define PIR3_ACTIVE_MS        (HOLD_MS + 2000)
+#define PIR3_ACTIVE_MS        (HOLD_MS + 12000)
 
 static aht20_t s_aht20;
 static bool s_sensor_ok;

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * dma_spi.h
  * ESP32-CAM SPI DMA Master Interface Header
  *

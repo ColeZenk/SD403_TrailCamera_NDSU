@@ -1,4 +1,4 @@
-/*
+﻿/*
  * dma_spi.c
  * ESP32-CAM SPI DMA Master Implementation
  *
@@ -13,6 +13,7 @@
  */
 
 #include "dma_spi.h"
+#include "freertos/task.h"
 
 #include <string.h>
 
@@ -160,9 +161,17 @@ static esp_err_t spi_dma_transmit(const uint8_t *data, size_t length,
         return spi_device_transmit(ctx.spi, &trans);
 }
 
+/* Pause between the header and the first data chunk so the DevKit (SPI slave)
+ * can allocate its frame buffer and re-arm before the data starts. */
+#define HEADER_GAP_US 8000
+extern void esp_rom_delay_us(uint32_t us);
+
 esp_err_t spi_dma_send_img(const uint8_t *img_data, size_t img_size)
 {
         if (!ctx.initialized || !ctx.bus_mutex) return ESP_ERR_INVALID_STATE;
+
+        /* Frame gap: let the DevKit finish and re-arm before the next frame */
+        vTaskDelay(pdMS_TO_TICKS(100));
 
         if (xSemaphoreTake(ctx.bus_mutex, pdMS_TO_TICKS(500)) != pdTRUE) {
                 ESP_LOGW(TAG, "Bus mutex timeout — SPI busy");
@@ -197,6 +206,7 @@ esp_err_t spi_dma_send_img(const uint8_t *img_data, size_t img_size)
 
         esp_err_t ret = spi_dma_transmit((uint8_t *)&header, sizeof(header),
                                         ctx.rx_buf, sizeof(ctx.rx_buf));
+        esp_rom_delay_us(HEADER_GAP_US);
         if (ret != ESP_OK) {
                 xSemaphoreGive(ctx.bus_mutex);
                 return ret;
